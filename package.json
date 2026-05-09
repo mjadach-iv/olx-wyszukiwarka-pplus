@@ -1,0 +1,15 @@
+{
+  "name": "olx-wyszukiwarka-pplus",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Scrape OLX.pl listings by keyword and price range, then filter by excluded terms.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "p-limit": "^6.1.0",
+    "yargs": "^17.7.2"
+  }
+}

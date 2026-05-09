@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(node -e \"import\\('./src/cli.js'\\).then\\(m => console.log\\(m.buildUrl\\({keywords:'macbook',min:3000,max:4000,page:1}\\), '|', m.buildUrl\\({keywords:'macbook',min:3000,max:4000,page:3}\\)\\)\\)\")",
+      "Bash(node -e \"import\\('./src/fetch.js'\\).then\\(async m => { try { const html = await m.fetchPage\\('https://www.olx.pl/oferty/q-macbook/?search%5Bfilter_float_price:from%5D=3000&search%5Bfilter_float_price:to%5D=3200'\\); console.log\\('OK length=', html.length\\); console.log\\(html.slice\\(0, 200\\)\\); } catch\\(e\\) { console.log\\('ERR', e.message\\); } }\\)\")",
+      "Bash(node -e ' *)",
+      "Bash(npm uninstall *)",
+      "Bash(node src/index.js --keywords macbook --min 3000 --max 3200 --exclude 256GB i7)",
+      "Bash(node src/index.js --keywords macbook --min 3000 --max 3200 --exclude 256GB i7 --exclude-all air,13)"
+    ]
+  }
+}

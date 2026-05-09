@@ -1,0 +1,73 @@
+# olx-finder
+
+Wyszukuje ogłoszenia na OLX.pl po słowach kluczowych i zakresie cen, filtruje po tytule i zapisuje wyniki jako JSON i HTML.
+
+Korzysta z publicznego API listingów OLX (`/api/v1/offers/`) — bez parsowania HTML, dzięki czemu otrzymujemy czyste zdjęcia, sformatowane daty, miasto + dzielnicę i pełną paginację w kilku zapytaniach.
+
+## Użycie
+
+```
+node src/index.js --keywords macbook --min 3000 --max 3200 \
+  --exclude 256GB i7 \
+  --exclude-all air,13
+```
+
+### Flagi
+
+| Flaga | Typ | Opis |
+|-------|-----|------|
+| `--keywords` | string (wymagane) | Zapytanie wysyłane do OLX, np. `macbook` lub `"thinkpad x1"`. Każdy token (oddzielony spacją) musi też pojawić się w tytule oferty — patrz *Sprawdzanie tytułu* niżej. |
+| `--min` | number (wymagane) | Minimalna cena w PLN. |
+| `--max` | number (wymagane) | Maksymalna cena w PLN. |
+| `--exclude` | array | Odrzuć ofertę, jeśli jej tytuł zawiera KTÓRYKOLWIEK z podanych ciągów (bez rozróżniania wielkości liter). |
+| `--exclude-all` | array | Odrzuć ofertę tylko wtedy, gdy tytuł zawiera WSZYSTKIE terminy z grupy oddzielonej przecinkami. Można podać wiele grup, np. `--exclude-all air,13 pro,14`. |
+| `--out` | string | Ścieżka pliku JSON. Domyślnie `results.json`. Plik HTML zapisywany jest pod tą samą ścieżką z rozszerzeniem `.html`. |
+
+## Wynik
+
+Powstają dwa pliki obok siebie:
+
+- **`results.json`** — pozostawione oferty jako tablica JSON.
+- **`results.html`** — przeglądalna lista kart w stylu wyników wyszukiwania OLX (miniatura, tytuł, miasto + data, cena, etykieta „do negocjacji"). Każda karta linkuje do oryginalnej oferty na OLX.
+
+Można zmienić nazwę bazową przez `--out my-search.json` — plik HTML stanie się wtedy `my-search.html`.
+
+### Każda oferta zawiera
+
+```json
+{
+  "id":         "1070904253",
+  "title":      "MacBook 13 PRO Perfekcyjny stan od seniora, bateria 44 cykle",
+  "url":        "https://www.olx.pl/d/oferta/.../CID99-ID1atp7f.html",
+  "price":      3100,
+  "negocjacja": false,
+  "imageUrl":   "https://ireland.apollo.olxcdn.com:443/v1/files/.../image;s=360x270",
+  "city":       "Wrocław, Fabryczna",
+  "dateAdded":  "03 maja 2026"
+}
+```
+
+`dateAdded` jest sformatowane po polsku — `Dzisiaj o HH:MM` dla dzisiejszych ogłoszeń, w przeciwnym razie `DD <miesiąc-dopełniacz> RRRR` (np. `03 maja 2026`).
+
+## Przebieg
+
+Co dzieje się z każdą ofertą zwróconą przez API, w kolejności:
+
+1. **Mapowanie** — odpowiedź API jest sprowadzana do powyższej struktury (pierwsze zdjęcie w 360×270, `miasto, dzielnica`, sformatowana data, cena wyciągana z `params`).
+2. **Deduplikacja po `id` z OLX** — obsługuje przypadek, gdy ta sama oferta jest zwracana zarówno jako promowana, jak i organiczna.
+3. **Tytuł musi zawierać `--keywords`** — API OLX dopasowuje też po opisie, więc odrzucamy oferty, których tytuł nie zawiera każdego z tokenów słów kluczowych. W podsumowaniu raportowane jako `title-mismatch`.
+4. **`--exclude` (LUB)** — odrzuć po dowolnym pasującym terminie.
+5. **`--exclude-all` (I, w obrębie grupy)** — odrzuć tylko wtedy, gdy każdy termin w grupie pasuje.
+6. **Sortuj po cenie rosnąco** — oferty bez ceny trafiają na koniec.
+7. **Zapisz** `results.json` i `results.html`.
+
+## Podsumowanie uruchomienia
+
+```
+offset 0 (+52) / 122
+offset 52 (+50) / 122
+offset 102 (+20) / 122
+Found 120, kept 61, dropped 59 (12 title-mismatch)
+Wrote results.json
+Wrote results.html
+```

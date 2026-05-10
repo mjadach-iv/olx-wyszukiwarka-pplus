@@ -68,38 +68,33 @@ export function filterByDescription(
     return { kept: offers, dropped: [] };
   }
 
+  const checkText = (text, prefix) => {
+    const orHit = orTerms.find(({ match }) => match(text));
+    if (orHit) return `${prefix}:${orHit.term}`;
+    const groupHit = groups.find(({ matchers }) =>
+      matchers.every((m) => m(text)),
+    );
+    if (groupHit) return `${prefix}:${groupHit.label}`;
+    const strictHit = strict.find(
+      ({ match, exceptions }) =>
+        match(text) && !exceptions.some((re) => re.test(text)),
+    );
+    if (strictHit) return `${prefix}:strict:${strictHit.term}`;
+    return null;
+  };
+
   const kept = [];
   const dropped = [];
   for (const o of offers) {
     const desc = (o.description || '').toLowerCase();
-
-    const orHit = orTerms.find(({ match }) => match(desc));
-    if (orHit) {
-      dropped.push({ ...o, droppedBecause: `description:${orHit.term}` });
-      continue;
+    const meta = (o.meta || '').toLowerCase();
+    const reason =
+      checkText(desc, 'description') ?? checkText(meta, 'meta');
+    if (reason) {
+      dropped.push({ ...o, droppedBecause: reason });
+    } else {
+      kept.push(o);
     }
-
-    const groupHit = groups.find(({ matchers }) =>
-      matchers.every((m) => m(desc)),
-    );
-    if (groupHit) {
-      dropped.push({ ...o, droppedBecause: `description:${groupHit.label}` });
-      continue;
-    }
-
-    const strictHit = strict.find(
-      ({ match, exceptions }) =>
-        match(desc) && !exceptions.some((re) => re.test(desc)),
-    );
-    if (strictHit) {
-      dropped.push({
-        ...o,
-        droppedBecause: `description:strict:${strictHit.term}`,
-      });
-      continue;
-    }
-
-    kept.push(o);
   }
   return { kept, dropped };
 }

@@ -43,6 +43,21 @@ function pickCity(location) {
   return district ? `${city}, ${district}` : city;
 }
 
+function pickMeta(params) {
+  if (!Array.isArray(params)) return '';
+  return params
+    .filter((p) => p?.key && p.key !== 'price')
+    .map((p) => {
+      const name = p?.name ?? '';
+      const v = p?.value;
+      const label =
+        typeof v === 'string' ? v : v?.label ?? v?.name ?? v?.key ?? '';
+      return [name, label].filter(Boolean).join(': ');
+    })
+    .filter(Boolean)
+    .join(' | ');
+}
+
 export function mapOffer(ad) {
   const priceParam = ad.params?.find((p) => p.key === 'price');
   const pv = priceParam?.value;
@@ -58,5 +73,6 @@ export function mapOffer(ad) {
     city: pickCity(ad.location),
     dateAdded: formatDate(ad.created_time),
     description: (ad.description ?? '').replace(/<br\s*\/?>/gi, '').trim(),
+    meta: pickMeta(ad.params),
   };
 }

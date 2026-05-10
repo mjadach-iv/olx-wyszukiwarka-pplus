@@ -27,9 +27,10 @@ function renderCard(o, { excluded = false } = {}) {
     excluded && o.droppedBecause
       ? `<div class="drop"><code>${escapeHtml(String(o.droppedBecause))}</code></div>`
       : '';
-  const descBtn = o.description
-    ? `<span class="desc-btn" role="button" tabindex="0" data-title="${escapeHtml(o.title)}" data-desc="${escapeHtml(o.description)}">pokaż opis</span>`
-    : '';
+  const descBtn =
+    o.description || o.meta
+      ? `<span class="desc-btn" role="button" tabindex="0" data-title="${escapeHtml(o.title)}" data-desc="${escapeHtml(o.description || '')}" data-meta="${escapeHtml(o.meta || '')}">pokaż opis</span>`
+      : '';
   return `
   <a class="card${excluded ? ' card-excluded' : ''}" href="${escapeHtml(o.url)}" target="_blank" rel="noopener noreferrer">
     <div class="thumb">${img}</div>
@@ -296,6 +297,23 @@ export function renderHtml(
     padding: 0 4px;
   }
   .modal-close:hover { color: var(--text); }
+  .modal-meta {
+    padding: 12px 16px 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .modal-meta:empty { display: none; }
+  .meta-chip {
+    display: inline-block;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    background: #fff;
+    color: var(--text);
+    white-space: nowrap;
+  }
   .modal-body {
     padding: 14px 16px;
     overflow: auto;
@@ -357,7 +375,7 @@ export function renderHtml(
 ${cards}
 ${
   excludedByDescription.length
-    ? `  <details class="section"><summary class="section-title">Excluded based on description — ${excludedByDescription.length} of ${totalExcluded} excluded</summary><div class="section-cards">\n${descCards}\n  </div></details>\n`
+    ? `  <details class="section"><summary class="section-title">Excluded based on description / metadata — ${excludedByDescription.length} of ${totalExcluded} excluded</summary><div class="section-cards">\n${descCards}\n  </div></details>\n`
     : ''
 }${
   excluded.length
@@ -371,6 +389,7 @@ ${
       <h2 class="modal-title" id="desc-modal-title"></h2>
       <button class="modal-close" type="button" aria-label="Zamknij">&times;</button>
     </div>
+    <div class="modal-meta" id="desc-modal-meta"></div>
     <div class="modal-body" id="desc-modal-body"></div>
   </div>
 </div>
@@ -378,9 +397,22 @@ ${
 (function () {
   var modal = document.getElementById('desc-modal');
   var titleEl = document.getElementById('desc-modal-title');
+  var metaEl = document.getElementById('desc-modal-meta');
   var bodyEl = document.getElementById('desc-modal-body');
-  function open(title, desc) {
+  function open(title, desc, meta) {
     titleEl.textContent = title || '';
+    metaEl.textContent = '';
+    if (meta) {
+      var parts = meta.split(' | ');
+      for (var i = 0; i < parts.length; i++) {
+        var label = parts[i];
+        if (!label) continue;
+        var chip = document.createElement('span');
+        chip.className = 'meta-chip';
+        chip.textContent = label;
+        metaEl.appendChild(chip);
+      }
+    }
     bodyEl.textContent = desc || '';
     modal.setAttribute('data-open', '1');
     modal.setAttribute('aria-hidden', 'false');
@@ -394,7 +426,11 @@ ${
     if (btn) {
       e.preventDefault();
       e.stopPropagation();
-      open(btn.getAttribute('data-title'), btn.getAttribute('data-desc'));
+      open(
+        btn.getAttribute('data-title'),
+        btn.getAttribute('data-desc'),
+        btn.getAttribute('data-meta'),
+      );
       return;
     }
     if (e.target === modal || (e.target.classList && e.target.classList.contains('modal-close'))) {
@@ -406,7 +442,11 @@ ${
       var t = e.target;
       if (t && t.classList && t.classList.contains('desc-btn')) {
         e.preventDefault();
-        open(t.getAttribute('data-title'), t.getAttribute('data-desc'));
+        open(
+          t.getAttribute('data-title'),
+          t.getAttribute('data-desc'),
+          t.getAttribute('data-meta'),
+        );
       }
     } else if (e.key === 'Escape') {
       close();

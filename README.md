@@ -7,9 +7,9 @@ Korzysta z publicznego API listingów OLX (`/api/v1/offers/`) — bez parsowania
 ## Użycie
 
 ```
-node src/index.js --keywords macbook --min 3000 --max 3200 \
-  --exclude 256 i7 8 intel 512\
-  --exclude-all air,13\
+node src/index.js --keywords macbook --min 1500 --max 4500 \
+  --exclude i3 i5 i7 i9 8 intel 250 256 500 512 12 13 15 2019 2018 2017 2016 2015 touch touchbar radeon amd A1398 A1707 A1990 A2337 13.3 13,3 Air13 M1\
+  --exclude-all air,13 air,2020 air,M1\
   --exclude-strict "16::16 GB::16/\w+"
 ```
 

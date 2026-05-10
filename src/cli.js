@@ -48,6 +48,12 @@ export function parseArgs(argv = hideBin(process.argv)) {
       describe:
         'Drop on a term unless any "::"-separated exception regex matches the title. Example: --exclude-strict "16::16 GB::16/\\w+" drops "iPhone 16" but keeps "RAM 16 GB" and "16/2028".',
     })
+    .option('description', {
+      type: 'array',
+      default: [],
+      describe:
+        'After title filtering, drop offers whose DESCRIPTION contains any of these terms (case-insensitive, OR, whole-token).',
+    })
     .option('out', {
       type: 'string',
       default: 'results.json',

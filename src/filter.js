@@ -50,6 +50,60 @@ function parseStrictEntries(arr) {
     .filter(Boolean);
 }
 
+export function filterByDescription(
+  offers,
+  { exclude = [], excludeAll = [], excludeStrict = [], description = [] } = {},
+) {
+  const orTerms = [
+    ...normalizeTerms(exclude),
+    ...normalizeTerms(description),
+  ].map((t) => ({ term: t, match: makeMatcher(t) }));
+  const groups = parseGroups(excludeAll).map((g) => ({
+    label: g.join('+'),
+    matchers: g.map(makeMatcher),
+  }));
+  const strict = parseStrictEntries(excludeStrict);
+
+  if (orTerms.length === 0 && groups.length === 0 && strict.length === 0) {
+    return { kept: offers, dropped: [] };
+  }
+
+  const kept = [];
+  const dropped = [];
+  for (const o of offers) {
+    const desc = (o.description || '').toLowerCase();
+
+    const orHit = orTerms.find(({ match }) => match(desc));
+    if (orHit) {
+      dropped.push({ ...o, droppedBecause: `description:${orHit.term}` });
+      continue;
+    }
+
+    const groupHit = groups.find(({ matchers }) =>
+      matchers.every((m) => m(desc)),
+    );
+    if (groupHit) {
+      dropped.push({ ...o, droppedBecause: `description:${groupHit.label}` });
+      continue;
+    }
+
+    const strictHit = strict.find(
+      ({ match, exceptions }) =>
+        match(desc) && !exceptions.some((re) => re.test(desc)),
+    );
+    if (strictHit) {
+      dropped.push({
+        ...o,
+        droppedBecause: `description:strict:${strictHit.term}`,
+      });
+      continue;
+    }
+
+    kept.push(o);
+  }
+  return { kept, dropped };
+}
+
 export function filterOffers(
   offers,
   excludeTerms = [],

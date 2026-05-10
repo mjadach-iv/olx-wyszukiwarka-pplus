@@ -57,5 +57,6 @@ export function mapOffer(ad) {
     imageUrl: pickImageUrl(ad.photos),
     city: pickCity(ad.location),
     dateAdded: formatDate(ad.created_time),
+    description: (ad.description ?? '').replace(/<br\s*\/?>/gi, '').trim(),
   };
 }

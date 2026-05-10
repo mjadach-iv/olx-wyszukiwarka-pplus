@@ -27,11 +27,15 @@ function renderCard(o, { excluded = false } = {}) {
     excluded && o.droppedBecause
       ? `<div class="drop"><code>${escapeHtml(String(o.droppedBecause))}</code></div>`
       : '';
+  const descBtn = o.description
+    ? `<span class="desc-btn" role="button" tabindex="0" data-title="${escapeHtml(o.title)}" data-desc="${escapeHtml(o.description)}">pokaż opis</span>`
+    : '';
   return `
   <a class="card${excluded ? ' card-excluded' : ''}" href="${escapeHtml(o.url)}" target="_blank" rel="noopener noreferrer">
     <div class="thumb">${img}</div>
     <div class="body">
       <h3 class="title">${escapeHtml(o.title)}</h3>
+      ${descBtn}
       <div class="meta">${locDate}</div>
       ${reason}
     </div>
@@ -44,7 +48,17 @@ function renderCard(o, { excluded = false } = {}) {
 
 export function renderHtml(
   offers,
-  { keywords, min, max, exclude, excludeAll, excludeStrict, excluded = [] } = {},
+  {
+    keywords,
+    min,
+    max,
+    exclude,
+    excludeAll,
+    excludeStrict,
+    description,
+    excludedByDescription = [],
+    excluded = [],
+  } = {},
 ) {
   const paramGroup = (label, values) => {
     const arr = Array.isArray(values) ? values : values != null ? [values] : [];
@@ -62,11 +76,16 @@ export function renderHtml(
     paramGroup('exclude', exclude),
     paramGroup('exclude-all', excludeAll),
     paramGroup('exclude-strict', excludeStrict),
+    paramGroup('description', description),
   ]
     .filter(Boolean)
     .join('');
 
+  const totalExcluded = excludedByDescription.length + excluded.length;
   const cards = offers.map((o) => renderCard(o)).join('\n');
+  const descCards = excludedByDescription
+    .map((o) => renderCard(o, { excluded: true }))
+    .join('\n');
   const excludedCards = excluded
     .map((o) => renderCard(o, { excluded: true }))
     .join('\n');
@@ -113,15 +132,23 @@ export function renderHtml(
     font-size: 12px;
     color: var(--muted);
   }
-  header .param { display: inline-flex; align-items: center; gap: 4px; }
-  header .param-label { font-weight: 600; color: var(--text); }
+  header .param { display: inline; }
+  header .param-label {
+    font-weight: 600;
+    color: var(--text);
+    margin-right: 4px;
+    white-space: nowrap;
+  }
   header .param code {
+    display: inline-block;
     background: #eef1f2;
     border: 1px solid var(--border);
     border-radius: 4px;
     padding: 1px 6px;
+    margin: 0 4px 2px 0;
     font-size: 12px;
     color: var(--text);
+    white-space: nowrap;
   }
   main {
     max-width: 760px;
@@ -215,6 +242,67 @@ export function renderHtml(
     font-size: 12px;
     color: #8a1f1a;
   }
+  .desc-btn {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: 6px;
+    padding: 2px 8px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #f5f7f8;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .desc-btn:hover { background: #e6ebed; color: var(--text); }
+  .desc-btn:focus { outline: 2px solid #b3d4fc; outline-offset: 1px; }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop[data-open="1"] { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 8px;
+    max-width: 640px;
+    width: 100%;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+  }
+  .modal-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .modal-title { font-size: 16px; font-weight: 600; margin: 0; flex: 1; line-height: 1.35; }
+  .modal-close {
+    background: none;
+    border: 0;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--muted);
+    padding: 0 4px;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body {
+    padding: 14px 16px;
+    overflow: auto;
+    white-space: pre-wrap;
+    font-size: 14px;
+    line-height: 1.5;
+  }
   .card-excluded { opacity: 0.65; background: #fafafa; }
   .card-excluded:hover { opacity: 1; }
   .section-title {
@@ -225,6 +313,34 @@ export function renderHtml(
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
+  details.section { margin: 16px 0 0; }
+  details.section > summary {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    margin: 0 0 4px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #eef1f2;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  details.section > summary::-webkit-details-marker { display: none; }
+  details.section > summary::before {
+    content: "▶";
+    font-size: 10px;
+    color: var(--muted);
+    transition: transform 0.15s ease;
+  }
+  details.section[open] > summary::before { transform: rotate(90deg); }
+  details.section > .section-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
   @media (max-width: 640px) {
     .card { grid-template-columns: 100px 1fr; grid-template-rows: auto auto; }
     .price-col { grid-column: 2; align-items: flex-start; text-align: left; margin-top: 6px; }
@@ -233,18 +349,71 @@ export function renderHtml(
 </head>
 <body>
 <header>
-  <h1>OLX results — ${offers.length} items</h1>
+  <h1>OLX results — ${offers.length} items, ${totalExcluded} excluded</h1>
   ${paramsLine ? `<div class="params">${paramsLine}</div>` : ''}
 </header>
 <main>
-  <div class="section-title">Included — ${offers.length}</div>
+  <div class="section-title">Included — ${offers.length} items</div>
 ${cards}
 ${
+  excludedByDescription.length
+    ? `  <details class="section"><summary class="section-title">Excluded based on description — ${excludedByDescription.length} of ${totalExcluded} excluded</summary><div class="section-cards">\n${descCards}\n  </div></details>\n`
+    : ''
+}${
   excluded.length
-    ? `  <div class="section-title">Excluded — ${excluded.length}</div>\n${excludedCards}`
+    ? `  <details class="section"><summary class="section-title">Excluded — ${excluded.length} of ${totalExcluded} excluded</summary><div class="section-cards">\n${excludedCards}\n  </div></details>`
     : ''
 }
 </main>
+<div class="modal-backdrop" id="desc-modal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="desc-modal-title">
+    <div class="modal-head">
+      <h2 class="modal-title" id="desc-modal-title"></h2>
+      <button class="modal-close" type="button" aria-label="Zamknij">&times;</button>
+    </div>
+    <div class="modal-body" id="desc-modal-body"></div>
+  </div>
+</div>
+<script>
+(function () {
+  var modal = document.getElementById('desc-modal');
+  var titleEl = document.getElementById('desc-modal-title');
+  var bodyEl = document.getElementById('desc-modal-body');
+  function open(title, desc) {
+    titleEl.textContent = title || '';
+    bodyEl.textContent = desc || '';
+    modal.setAttribute('data-open', '1');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+  function close() {
+    modal.removeAttribute('data-open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('.desc-btn');
+    if (btn) {
+      e.preventDefault();
+      e.stopPropagation();
+      open(btn.getAttribute('data-title'), btn.getAttribute('data-desc'));
+      return;
+    }
+    if (e.target === modal || (e.target.classList && e.target.classList.contains('modal-close'))) {
+      close();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains('desc-btn')) {
+        e.preventDefault();
+        open(t.getAttribute('data-title'), t.getAttribute('data-desc'));
+      }
+    } else if (e.key === 'Escape') {
+      close();
+    }
+  });
+})();
+</script>
 </body>
 </html>
 `;

@@ -15,7 +15,7 @@ function formatPrice(price) {
   return `${intPart} zł`;
 }
 
-function renderCard(o) {
+function renderCard(o, { excluded = false } = {}) {
   const img = o.imageUrl
     ? `<img src="${escapeHtml(o.imageUrl)}" alt="" loading="lazy" />`
     : `<div class="no-img">brak zdjęcia</div>`;
@@ -23,12 +23,17 @@ function renderCard(o) {
     ? `<div class="nego">do negocjacji</div>`
     : '';
   const locDate = [o.city, o.dateAdded].filter(Boolean).map(escapeHtml).join(' - ');
+  const reason =
+    excluded && o.droppedBecause
+      ? `<div class="drop"><code>${escapeHtml(String(o.droppedBecause))}</code></div>`
+      : '';
   return `
-  <a class="card" href="${escapeHtml(o.url)}" target="_blank" rel="noopener noreferrer">
+  <a class="card${excluded ? ' card-excluded' : ''}" href="${escapeHtml(o.url)}" target="_blank" rel="noopener noreferrer">
     <div class="thumb">${img}</div>
     <div class="body">
       <h3 class="title">${escapeHtml(o.title)}</h3>
       <div class="meta">${locDate}</div>
+      ${reason}
     </div>
     <div class="price-col">
       <div class="price">${escapeHtml(formatPrice(o.price))}</div>
@@ -37,22 +42,40 @@ function renderCard(o) {
   </a>`;
 }
 
-export function renderHtml(offers, { keywords, min, max } = {}) {
-  const heading = [
-    keywords ? `q=${keywords}` : '',
-    min != null ? `min=${min}` : '',
-    max != null ? `max=${max}` : '',
+export function renderHtml(
+  offers,
+  { keywords, min, max, exclude, excludeAll, excludeStrict, excluded = [] } = {},
+) {
+  const paramGroup = (label, values) => {
+    const arr = Array.isArray(values) ? values : values != null ? [values] : [];
+    if (arr.length === 0) return '';
+    const chips = arr
+      .map((t) => `<code>${escapeHtml(String(t))}</code>`)
+      .join(' ');
+    return `<span class="param"><span class="param-label">--${label}</span>${chips}</span>`;
+  };
+
+  const paramsLine = [
+    paramGroup('keywords', keywords),
+    paramGroup('min', min),
+    paramGroup('max', max),
+    paramGroup('exclude', exclude),
+    paramGroup('exclude-all', excludeAll),
+    paramGroup('exclude-strict', excludeStrict),
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join('');
 
-  const cards = offers.map(renderCard).join('\n');
+  const cards = offers.map((o) => renderCard(o)).join('\n');
+  const excludedCards = excluded
+    .map((o) => renderCard(o, { excluded: true }))
+    .join('\n');
 
   return `<!doctype html>
 <html lang="pl">
 <head>
 <meta charset="utf-8" />
-<title>OLX results${heading ? ' — ' + escapeHtml(heading) : ''}</title>
+<title>OLX results${keywords ? ' — ' + escapeHtml(String(keywords)) : ''}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <style>
   :root {
@@ -81,7 +104,25 @@ export function renderHtml(offers, { keywords, min, max } = {}) {
     z-index: 10;
   }
   header h1 { margin: 0; font-size: 18px; font-weight: 600; }
-  header .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  header .params {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  header .param { display: inline-flex; align-items: center; gap: 4px; }
+  header .param-label { font-weight: 600; color: var(--text); }
+  header .param code {
+    background: #eef1f2;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 12px;
+    color: var(--text);
+  }
   main {
     max-width: 760px;
     margin: 0 auto;
@@ -165,6 +206,25 @@ export function renderHtml(offers, { keywords, min, max } = {}) {
     font-size: 12px;
     margin-top: 4px;
   }
+  .drop { margin-top: 6px; }
+  .drop code {
+    background: #fdecea;
+    border: 1px solid #f5c2bd;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 12px;
+    color: #8a1f1a;
+  }
+  .card-excluded { opacity: 0.65; background: #fafafa; }
+  .card-excluded:hover { opacity: 1; }
+  .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 16px 0 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
   @media (max-width: 640px) {
     .card { grid-template-columns: 100px 1fr; grid-template-rows: auto auto; }
     .price-col { grid-column: 2; align-items: flex-start; text-align: left; margin-top: 6px; }
@@ -174,10 +234,16 @@ export function renderHtml(offers, { keywords, min, max } = {}) {
 <body>
 <header>
   <h1>OLX results — ${offers.length} items</h1>
-  ${heading ? `<div class="sub">${escapeHtml(heading)}</div>` : ''}
+  ${paramsLine ? `<div class="params">${paramsLine}</div>` : ''}
 </header>
 <main>
+  <div class="section-title">Included — ${offers.length}</div>
 ${cards}
+${
+  excluded.length
+    ? `  <div class="section-title">Excluded — ${excluded.length}</div>\n${excludedCards}`
+    : ''
+}
 </main>
 </body>
 </html>

@@ -7,7 +7,8 @@
       "Bash(node -e ' *)",
       "Bash(npm uninstall *)",
       "Bash(node src/index.js --keywords macbook --min 3000 --max 3200 --exclude 256GB i7)",
-      "Bash(node src/index.js --keywords macbook --min 3000 --max 3200 --exclude 256GB i7 --exclude-all air,13)"
+      "Bash(node src/index.js --keywords macbook --min 3000 --max 3200 --exclude 256GB i7 --exclude-all air,13)",
+      "Bash(node src/index.js --keywords macbook --min 3000 --max 3200 --exclude 256 i7 8 intel 512 --exclude-all air,13)"
     ]
   }
 }

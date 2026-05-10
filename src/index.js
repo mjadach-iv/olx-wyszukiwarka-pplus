@@ -19,6 +19,7 @@ async function main() {
     args.exclude,
     args.excludeAll,
     args.keywords,
+    args.excludeStrict,
   );
   const titleMisses = dropped.filter((o) =>
     String(o.droppedBecause).startsWith('title-missing:'),
@@ -26,18 +27,27 @@ async function main() {
   console.error(
     `Found ${offers.length}, kept ${kept.length}, dropped ${dropped.length} (${titleMisses} title-mismatch)`,
   );
-  kept.sort((a, b) => {
-    const ap = a.price ?? Infinity;
-    const bp = b.price ?? Infinity;
-    return ap - bp;
-  });
-  fs.writeFileSync(args.out, JSON.stringify(kept, null, 2));
+  const byPrice = (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity);
+  kept.sort(byPrice);
+  dropped.sort(byPrice);
+  fs.writeFileSync(
+    args.out,
+    JSON.stringify({ included: kept, excluded: dropped }, null, 2),
+  );
   console.error(`Wrote ${args.out}`);
 
   const htmlPath = htmlPathFor(args.out);
   fs.writeFileSync(
     htmlPath,
-    renderHtml(kept, { keywords: args.keywords, min: args.min, max: args.max }),
+    renderHtml(kept, {
+      keywords: args.keywords,
+      min: args.min,
+      max: args.max,
+      exclude: args.exclude,
+      excludeAll: args.excludeAll,
+      excludeStrict: args.excludeStrict,
+      excluded: dropped,
+    }),
   );
   console.error(`Wrote ${htmlPath}`);
 }

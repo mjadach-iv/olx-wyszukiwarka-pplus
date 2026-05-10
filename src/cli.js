@@ -42,6 +42,12 @@ export function parseArgs(argv = hideBin(process.argv)) {
       describe:
         'Drop only if ALL terms in a comma-separated group match. Repeat for multiple groups. Example: --exclude-all air,13 pro,14',
     })
+    .option('exclude-strict', {
+      type: 'array',
+      default: [],
+      describe:
+        'Drop on a term unless any "::"-separated exception regex matches the title. Example: --exclude-strict "16::16 GB::16/\\w+" drops "iPhone 16" but keeps "RAM 16 GB" and "16/2028".',
+    })
     .option('out', {
       type: 'string',
       default: 'results.json',

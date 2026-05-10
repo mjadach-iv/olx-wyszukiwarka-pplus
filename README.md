@@ -8,8 +8,9 @@ Korzysta z publicznego API listingów OLX (`/api/v1/offers/`) — bez parsowania
 
 ```
 node src/index.js --keywords macbook --min 3000 --max 3200 \
-  --exclude 256GB i7 \
-  --exclude-all air,13
+  --exclude 256 i7 8 intel 512\
+  --exclude-all air,13\
+  --exclude-strict "16::16 GB::16/\w+"
 ```
 
 ### Flagi
@@ -21,14 +22,15 @@ node src/index.js --keywords macbook --min 3000 --max 3200 \
 | `--max` | number (wymagane) | Maksymalna cena w PLN. |
 | `--exclude` | array | Odrzuć ofertę, jeśli jej tytuł zawiera KTÓRYKOLWIEK z podanych ciągów (bez rozróżniania wielkości liter). |
 | `--exclude-all` | array | Odrzuć ofertę tylko wtedy, gdy tytuł zawiera WSZYSTKIE terminy z grupy oddzielonej przecinkami. Można podać wiele grup, np. `--exclude-all air,13 pro,14`. |
+| `--exclude-strict` | array | Odrzuć po keyword, ale zachowaj ofertę, jeśli tytuł pasuje do dowolnego z regexów-wyjątków (rozdzielonych `::`). Format: `keyword::regex::regex…`. Przykład: `--exclude-strict "16::16 GB::16/\w+"` odrzuci „iPhone 16", ale zachowa „RAM 16 GB" i „rocznik 16/2028". |
 | `--out` | string | Ścieżka pliku JSON. Domyślnie `results.json`. Plik HTML zapisywany jest pod tą samą ścieżką z rozszerzeniem `.html`. |
 
 ## Wynik
 
 Powstają dwa pliki obok siebie:
 
-- **`results.json`** — pozostawione oferty jako tablica JSON.
-- **`results.html`** — przeglądalna lista kart w stylu wyników wyszukiwania OLX (miniatura, tytuł, miasto + data, cena, etykieta „do negocjacji"). Każda karta linkuje do oryginalnej oferty na OLX.
+- **`results.json`** — obiekt `{ "included": [...], "excluded": [...] }`. Odrzucone oferty mają dodatkowe pole `droppedBecause` z powodem (np. `8`, `air+13`, `strict:16`, `title-missing:macbook`).
+- **`results.html`** — przeglądalna lista kart w stylu wyników wyszukiwania OLX (miniatura, tytuł, miasto + data, cena, etykieta „do negocjacji"). Sekcja **Included** zawiera zachowane oferty, sekcja **Excluded** odrzucone (przygaszone, z powodem odrzucenia jako etykieta). Każda karta linkuje do oryginalnej oferty na OLX.
 
 Można zmienić nazwę bazową przez `--out my-search.json` — plik HTML stanie się wtedy `my-search.html`.
 
